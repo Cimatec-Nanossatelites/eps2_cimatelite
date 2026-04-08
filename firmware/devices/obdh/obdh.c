@@ -41,6 +41,7 @@
 #include <system/sys_log/sys_log.h>
 
 #include "obdh.h"
+#include <app/tasks/param_server.h>
 
 #define OBDH_CRC8_INITIAL_VALUE          0       /**< CRC8-CCITT initial value. */
 #define OBDH_CRC8_POLYNOMIAL             0x07    /**< CRC8-CCITT polynomial. */
@@ -150,6 +151,9 @@ int obdh_write_output_buffer(uint8_t adr, uint32_t val)
     buf[5] = obdh_crc8(buf, 5);
 
     return i2c_slave_write(buf, 6);
+
+    vTaskDelay(pdMS_TO_TICKS(5));
+
 }
 
 uint8_t obdh_crc8(uint8_t *data, uint8_t len)

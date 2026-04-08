@@ -100,6 +100,9 @@ void vTaskStartup(void *pvParameters)
     sys_log_new_line();
     eps_buffer_write(EPS2_PARAM_ID_LAST_RESET_CAUSE, (uint32_t*)&reset_cause);
 
+    uint32_t r_c = 10;
+    eps_buffer_write(EPS2_PARAM_ID_RESET_COUNTER, (uint32_t*)&r_c);
+
 #if CONFIG_DEV_LEDS_ENABLED == 1
     /* LEDs device initialization */
     if (leds_init() != 0)
