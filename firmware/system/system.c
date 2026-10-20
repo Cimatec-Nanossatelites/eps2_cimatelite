@@ -38,9 +38,59 @@
 
 #include <portmacro.h>
 
+#include <devices/media/media.h>
+#include <app/structs/eps2_data.h>
+
 #include "system.h"
 
+#define SYSTEM_CRC8_INITIAL_VAL   0x00U       /* CRC8-CCITT initial value. */
+#define SYSTEM_CRC8_POLYNOMIAL    0x07U       /* CRC8-CCITT polynomial. */
+
 sys_time_t sys_time = 0;
+
+static uint8_t system_crc8(uint8_t *data, uint8_t len);
+
+int system_reset_count(void)
+{
+    int err = -1;
+
+    uint8_t buf[3] = {0};
+
+    /* Getting the previous reset count parameter */
+    if (media_read(MEDIA_INT_FLASH, FLASH_SEG_D_ADR, buf, 3U) == 0)
+    {
+        if (buf[2] == system_crc8(buf, 2U))
+        {
+            eps_data_buff.reset_counter = (uint16_t)(buf[0]) | ((uint16_t)(buf[1]) << 8U);
+
+            err = 0;
+
+            if (eps_data_buff.reset_counter == UINT16_MAX)
+            {
+                eps_data_buff.reset_counter = 0U;
+            }
+        }
+    }
+
+    if (err != 0)
+    {
+        /* Failed to get last reset counter, reseting the parameter... */
+        eps_data_buff.reset_counter = 0U;
+    }
+
+    eps_data_buff.reset_counter++;
+
+    if (media_erase(MEDIA_INT_FLASH, FLASH_SEG_D_ADR) == 0)
+    {
+        buf[0] = (uint8_t)(eps_data_buff.reset_counter & 0xFF);
+        buf[1] = (uint8_t)(eps_data_buff.reset_counter >> 8U);
+        buf[2] = system_crc8(buf, 2U);
+
+        err = media_write(MEDIA_INT_FLASH, FLASH_SEG_D_ADR, buf, 3U);
+    }
+
+    return err;
+}
 
 void system_reset(void)
 {
@@ -99,6 +149,27 @@ sys_hw_version_t system_get_hw_version()
     }
 
     return ((uint8_t)bit_1_state << 1) | (uint8_t)bit_0_state;
+}
+
+static uint8_t system_crc8(uint8_t *data, uint8_t len)
+{
+    uint8_t crc = SYSTEM_CRC8_INITIAL_VAL;
+
+    uint8_t i = 0U;
+    for(i = 0; i < len; i++)
+    {
+        crc ^= data[i];
+
+        uint8_t j = 0U;
+        for (j = 0U; j < 8U; j++)
+        {
+            crc = (crc << 1) ^ ((crc & 0x80U) ? SYSTEM_CRC8_POLYNOMIAL : 0U);
+        }
+
+        crc &= 0xFFU;
+    }
+
+    return crc;
 }
 
 /** \} End of system group */

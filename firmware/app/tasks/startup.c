@@ -57,6 +57,8 @@
 #include <devices/obdh/obdh.h>
 #include <devices/ttc/ttc.h>
 
+#include <app/structs/eps2_data.h>
+
 #include "startup.h"
 
 xTaskHandle xTaskStartupHandle;
@@ -100,8 +102,6 @@ void vTaskStartup(void *pvParameters)
     sys_log_new_line();
     eps_buffer_write(EPS2_PARAM_ID_LAST_RESET_CAUSE, (uint32_t*)&reset_cause);
 
-    uint32_t r_c = 10;
-    eps_buffer_write(EPS2_PARAM_ID_RESET_COUNTER, (uint32_t*)&r_c);
 
 #if CONFIG_DEV_LEDS_ENABLED == 1
     /* LEDs device initialization */
@@ -200,6 +200,19 @@ void vTaskStartup(void *pvParameters)
 #endif /* CONFIG_DEV_POWER_CONV_ENABLED */
 
     (void)enable_payload_power();
+
+    /* Checking and updating the reset counter parameter */
+    if (system_reset_count() == 0)
+    {
+        sys_log_print_event_from_module(SYS_LOG_INFO, TASK_STARTUP_NAME, "Reset counter: ");
+        sys_log_print_uint((uint32_t)(eps_data_buff.reset_counter));
+        sys_log_new_line();
+    }
+    else
+    {
+        sys_log_print_event_from_module(SYS_LOG_ERROR, TASK_STARTUP_NAME, "Failed to access last reset counter");
+        sys_log_new_line();
+    }
 
     if (error_counter > 0)
     {

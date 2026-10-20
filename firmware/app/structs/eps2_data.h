@@ -201,6 +201,11 @@ int eps_buffer_write(uint8_t id, uint32_t *value);
  */
 int eps_buffer_read(uint8_t id, uint32_t *value);
 
+/**
+ * \brief EPS data buffer.
+ */
+extern eps_data_t eps_data_buff; 
+
 #endif /* EPS_DATA_H_ */
 
 /** \} End of eps_data group */
